@@ -1,28 +1,35 @@
 using UnityEngine;
+using System;
 
 public class Jam : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
-    public float lowestY = -0.6f;
-    public float highestY = 0.4f;
+    public float riseDistance = 1f;
 
     [Header("Visibility")]
-    public float visibleY = -0.2f;
+    public float visibilityY = -0.2f;
 
-    private bool moving = false;
-    private bool goingUp = false;
-    private bool canBeHit = false;
+    private Vector3 startingPosition;
+    private Vector3 raisedPosition;
+
+    private bool moving;
+    private bool goingUp;
+    private bool canBeHit;
 
     private SpriteRenderer spriteRenderer;
 
     public bool IsDown { get; private set; }
-
     public bool IsReady { get; private set; }
+
+    public Action OnMoleHit;
 
     void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+
+        startingPosition = transform.localPosition;
+        raisedPosition = startingPosition + Vector3.up * riseDistance;
     }
 
     void Start()
@@ -34,19 +41,15 @@ public class Jam : MonoBehaviour
     {
         if (moving)
         {
-            float targetY = goingUp ? highestY : lowestY;
+            Vector3 target = goingUp ? raisedPosition : startingPosition;
 
-            Vector3 position = transform.localPosition;
-
-            position.y = Mathf.MoveTowards(
-                position.y,
-                targetY,
+            transform.localPosition = Vector3.MoveTowards(
+                transform.localPosition,
+                target,
                 moveSpeed * Time.deltaTime
             );
 
-            transform.localPosition = position;
-
-            if (Mathf.Abs(position.y - targetY) < 0.01f)
+            if (transform.localPosition == target)
             {
                 moving = false;
 
@@ -58,12 +61,13 @@ public class Jam : MonoBehaviour
                 else
                 {
                     IsDown = true;
-                    IsReady = false;
                 }
             }
         }
 
-        UpdateVisibility();
+        // Hide the entire sprite below the selected Y level.
+        if (spriteRenderer != null)
+            spriteRenderer.enabled = transform.localPosition.y > visibilityY;
     }
 
     public void SetDown()
@@ -72,14 +76,10 @@ public class Jam : MonoBehaviour
         goingUp = false;
         canBeHit = false;
 
-        Vector3 position = transform.localPosition;
-        position.y = lowestY;
-        transform.localPosition = position;
+        transform.localPosition = startingPosition;
 
         IsDown = true;
         IsReady = false;
-
-        UpdateVisibility();
     }
 
     public void PopUp()
@@ -112,16 +112,11 @@ public class Jam : MonoBehaviour
         if (!canBeHit)
             return;
 
-        PopDown();
-    }
+        canBeHit = false;
 
-    void UpdateVisibility()
-    {
-        if (spriteRenderer != null)
-        {
-            spriteRenderer.enabled =
-                transform.localPosition.y > visibleY;
-        }
+        OnMoleHit?.Invoke();
+
+        PopDown();
     }
 }
 
