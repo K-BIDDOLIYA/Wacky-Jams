@@ -1,75 +1,85 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
+using System;
 
 public class Speedmode : MonoBehaviour
 {
-    [Header("Moles")]
+    [Header("Jams")]
     public Jam[] moles;
-
-    [Header("Countdown")]
-    public TMP_Text countdownText;
-
-    [Header("Initial Difficulty")]
-    public float minSpawnDelay = 2f;
-    public float maxSpawnDelay = 3f;
-    public float moleStayTime = 3f;
-    public float moleSpeed = 5f;
-
-    [Header("Maximum Difficulty")]
-    public float minSpawnDelayLimit = 0.45f;
-    public float maxSpawnDelayLimit = 0.8f;
-    public float minStayTime = 0.9f;
-    public float maxMoleSpeed = 12f;
     public int maxSimultaneousMoles = 5;
 
-    [Header("Gradual Difficulty Scaling")]
-    [Tooltip("Number of hits required for one full difficulty progression unit.")]
-    public float hitsPerProgression = 100f;
+    [Header("UI")]
+    public UI ui;
+    public TMPro.TMP_Text countdownText;
 
-    [Tooltip("Spawn delay reduction per hit.")]
-    public float spawnReductionPerHit = 0.004f;
+    public float minSpawnDelay = 0.9f;
+    public float maxSpawnDelay = 1.5f;
+    public float moleStayTime = 1.4f;
+    public float moleSpeed = 7f;
+/////////////////////////
+    public float minSpawnDelayLimit = 0.3f;
+    public float maxSpawnDelayLimit = 0.6f;
+    public float minStayTime = 0.6f;
+    public float maxMoleSpeed = 15f;
+//////////////////////////////////
+    public float spawnReductionPerHit = 0.006f;
+    public float stayReductionPerHit = 0.004f;
+    public float speedIncreasePerHit = 0.025f;
+    public float hitsPerAdditionalMole = 40f;
+//////////////////////////
+    private bool gameStarted;
 
-    [Tooltip("Stay time reduction per hit.")]
-    public float stayReductionPerHit = 0.003f;
+    private float startingMinDelay;
+    private float startingMaxDelay;
+    private float startingStayTime;
+    private float startingSpeed;
 
-    [Tooltip("Movement speed increase per hit.")]
-    public float speedIncreasePerHit = 0.01f;
-
-    [Tooltip("Progress required before another simultaneous mole becomes available.")]
-    public float hitsPerAdditionalMole = 100f;
-
-    [Header("Statistics")]
-    public int HitCount { get; private set; } = 0;
-
-    private bool gameStarted = false;
-
-    private void Start()
+    void Start()///////////////////////////
     {
-        foreach (Jam mole in moles)
+        startingMinDelay = minSpawnDelay;
+        startingMaxDelay = maxSpawnDelay;
+        startingStayTime = moleStayTime;
+        startingSpeed = moleSpeed;
+
+        if (ui == null)
         {
-            mole.SetDown();
-            mole.OnMoleHit += RegisterHit;
-            mole.moveSpeed = moleSpeed;
+            Debug.LogError("UI reference is missing!");
+            enabled = false;
+            return;
+        }
+
+        ui.ResetStats();
+
+        foreach (Jam jam in moles)
+        {
+            if (jam == null)
+                continue;
+
+            jam.SetDown();
+            jam.moveSpeed = moleSpeed;
+            jam.OnMoleHit += RegisterHit;
         }
 
         StartCoroutine(Countdown());
     }
 
-    private IEnumerator Countdown()
+    IEnumerator Countdown()/////////////////////////////
     {
         for (int i = 3; i > 0; i--)
         {
-            countdownText.text = i.ToString();
+            if (countdownText != null)
+                countdownText.text = i.ToString();
+
             yield return new WaitForSeconds(1f);
         }
 
-        countdownText.text = "GO!";
-
-        yield return new WaitForSeconds(0.5f);
-
-        countdownText.gameObject.SetActive(false);
+        if (countdownText != null)
+        {
+            countdownText.text = "GO!";
+            yield return new WaitForSeconds(0.5f);
+            countdownText.gameObject.SetActive(false);
+        }
 
         Game();
     }
@@ -80,112 +90,145 @@ public class Speedmode : MonoBehaviour
             return;
 
         gameStarted = true;
-
-        StartCoroutine(SpawnMoles());
+        StartCoroutine(SpawnJams());
     }
 
-    private IEnumerator SpawnMoles()
+    IEnumerator SpawnJams()
     {
         while (gameStarted)
         {
-            float delay = Random.Range(minSpawnDelay, maxSpawnDelay);
+            yield return new WaitForSeconds(
+                UnityEngine.Random.Range(minSpawnDelay, maxSpawnDelay)
+            );
 
-            yield return new WaitForSeconds(delay);
-
-            List<Jam> availableMoles = new List<Jam>();
-
+            List<Jam> availableJams = new List<Jam>();
             int activeCount = 0;
 
-            foreach (Jam mole in moles)
+            foreach (Jam jam in moles)
             {
-                if (mole.IsDown)
-                    availableMoles.Add(mole);
+                if (jam == null)
+                    continue;
+
+                if (jam.IsDown)
+                    availableJams.Add(jam);
                 else
                     activeCount++;
             }
 
-            if (availableMoles.Count == 0)
-                continue;
-
-            // Calculate the gradually increasing active mole limit.
-            float additionalMoles =
-                HitCount / hitsPerAdditionalMole;
-
-            int currentMoleLimit = Mathf.Min(
+            int moleLimit = Mathf.Min(
                 maxSimultaneousMoles,
-                1 + Mathf.FloorToInt(additionalMoles)
+                1 + Mathf.FloorToInt(
+                    ui.HitCount / Mathf.Max(1f, hitsPerAdditionalMole)
+                )
             );
 
-            if (activeCount >= currentMoleLimit)
+            if (availableJams.Count == 0 || activeCount >= moleLimit)
                 continue;
 
-            int randomIndex = Random.Range(0, availableMoles.Count);
+            Jam selectedJam = availableJams[
+                UnityEngine.Random.Range(0, availableJams.Count)
+            ];
 
-            Jam selectedMole = availableMoles[randomIndex];
-
-            selectedMole.PopUp();
-
-            yield return new WaitUntil(
-                () => selectedMole.IsReady || selectedMole.IsDown
-            );
-
-            if (selectedMole.IsDown)
-                continue;
-
-            float timer = 0f;
-
-            while (timer < moleStayTime && !selectedMole.IsDown)
-            {
-                timer += Time.deltaTime;
-                yield return null;
-            }
-
-            if (!selectedMole.IsDown)
-            {
-                selectedMole.PopDown();
-            }
+            StartCoroutine(HandleJam(selectedJam));
         }
     }
 
-    private void RegisterHit()
+    IEnumerator HandleJam(Jam jam)
     {
-        HitCount++;
+        bool wasHit = false;
 
-        // Continuously scale difficulty based on total successful hits.
+        Action hitHandler = () => wasHit = true;
+        jam.OnMoleHit += hitHandler;
+
+        jam.PopUp();
+
+        yield return new WaitUntil(
+            () => jam.IsReady || jam.IsDown || !gameStarted
+        );
+
+        if (!gameStarted || jam.IsDown)
+        {
+            jam.OnMoleHit -= hitHandler;
+            yield break;
+        }
+
+        float timer = 0f;
+
+        while (timer < moleStayTime && !wasHit && gameStarted)
+        {
+            timer += Time.deltaTime;
+            yield return null;
+        }
+
+        jam.OnMoleHit -= hitHandler;
+
+        if (gameStarted && !wasHit)
+        {
+            bool gameOver = ui.RegisterMiss();
+
+            jam.PopDown();
+
+            if (gameOver)
+                EndGame();
+        }
+    }
+
+    void RegisterHit()
+    {
+        if (!gameStarted)
+            return;
+
+        ui.RegisterHit(10);
 
         minSpawnDelay = Mathf.Max(
             minSpawnDelayLimit,
-            2f - HitCount * spawnReductionPerHit
+            startingMinDelay - ui.HitCount * spawnReductionPerHit
         );
 
         maxSpawnDelay = Mathf.Max(
             maxSpawnDelayLimit,
-            3f - HitCount * spawnReductionPerHit
+            startingMaxDelay - ui.HitCount * spawnReductionPerHit
         );
 
         moleStayTime = Mathf.Max(
             minStayTime,
-            3f - HitCount * stayReductionPerHit
+            startingStayTime - ui.HitCount * stayReductionPerHit
         );
 
         moleSpeed = Mathf.Min(
             maxMoleSpeed,
-            5f + HitCount * speedIncreasePerHit
+            startingSpeed + ui.HitCount * speedIncreasePerHit
         );
 
-        // Update movement speed for all moles.
-        foreach (Jam mole in moles)
+        foreach (Jam jam in moles)
         {
-            mole.moveSpeed = moleSpeed;
+            if (jam != null)
+                jam.moveSpeed = moleSpeed;
         }
     }
 
-    private void OnDestroy()
+    void EndGame()
     {
-        foreach (Jam mole in moles)
+        if (!gameStarted)
+            return;
+
+        gameStarted = false;
+
+        foreach (Jam jam in moles)
         {
-            if (mole != null)
-                mole.OnMoleHit -= RegisterHit;
+            if (jam != null && !jam.IsDown)
+                jam.PopDown();
+        }
+
+        ui.ShowLosePanel();
+    }
+
+    void OnDestroy()
+    {
+        foreach (Jam jam in moles)
+        {
+            if (jam != null)
+                jam.OnMoleHit -= RegisterHit;
         }
     }
 }

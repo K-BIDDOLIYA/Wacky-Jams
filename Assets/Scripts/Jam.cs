@@ -7,17 +7,12 @@ public class Jam : MonoBehaviour
     public float moveSpeed = 5f;
     public float riseDistance = 1f;
 
-    [Header("Visibility")]
-    public float visibilityY = -0.2f;
-
     private Vector3 startingPosition;
     private Vector3 raisedPosition;
 
     private bool moving;
     private bool goingUp;
     private bool canBeHit;
-
-    private SpriteRenderer spriteRenderer;
 
     public bool IsDown { get; private set; }
     public bool IsReady { get; private set; }
@@ -26,8 +21,6 @@ public class Jam : MonoBehaviour
 
     void Awake()
     {
-        spriteRenderer = GetComponent<SpriteRenderer>();
-
         startingPosition = transform.localPosition;
         raisedPosition = startingPosition + Vector3.up * riseDistance;
     }
@@ -64,10 +57,6 @@ public class Jam : MonoBehaviour
                 }
             }
         }
-
-        // Hide the entire sprite below the selected Y level.
-        if (spriteRenderer != null)
-            spriteRenderer.enabled = transform.localPosition.y > visibilityY;
     }
 
     public void SetDown()
