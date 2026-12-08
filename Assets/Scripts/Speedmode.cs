@@ -12,7 +12,8 @@ public class Speedmode : MonoBehaviour
     [Header("UI")]
     public UI ui;
     public TMPro.TMP_Text countdownText;
-
+    public ScaryJam scaryJam;
+    
     public float minSpawnDelay = 0.9f;
     public float maxSpawnDelay = 1.5f;
     public float moleStayTime = 1.4f;
@@ -34,6 +35,10 @@ public class Speedmode : MonoBehaviour
     private float startingMaxDelay;
     private float startingStayTime;
     private float startingSpeed;
+
+    
+
+
 
     void Start()///////////////////////////
     {
@@ -64,6 +69,8 @@ public class Speedmode : MonoBehaviour
         StartCoroutine(Countdown());
     }
 
+
+
     IEnumerator Countdown()/////////////////////////////
     {
         for (int i = 3; i > 0; i--)
@@ -84,6 +91,8 @@ public class Speedmode : MonoBehaviour
         Game();
     }
 
+
+
     public void Game()
     {
         if (gameStarted)
@@ -93,7 +102,9 @@ public class Speedmode : MonoBehaviour
         StartCoroutine(SpawnJams());
     }
 
-    IEnumerator SpawnJams()
+
+
+    IEnumerator SpawnJams()/////////////////////////////////////////////
     {
         while (gameStarted)
         {
@@ -133,7 +144,9 @@ public class Speedmode : MonoBehaviour
         }
     }
 
-    IEnumerator HandleJam(Jam jam)
+
+
+    IEnumerator HandleJam(Jam jam)//////////////////////////////////////////////
     {
         bool wasHit = false;
 
@@ -168,10 +181,25 @@ public class Speedmode : MonoBehaviour
 
             jam.PopDown();
 
+            // First 
+            if (ui.MissedCount == 1)
+            {
+                scaryJam.Appear();
+            }
+            // Second 
+            if (ui.MissedCount == 2)
+            {
+                scaryJam.PopOut();
+            }
+            // Third 
             if (gameOver)
+            {
                 EndGame();
+            }
         }
     }
+
+
 
     void RegisterHit()
     {
@@ -207,6 +235,8 @@ public class Speedmode : MonoBehaviour
         }
     }
 
+
+
     void EndGame()
     {
         if (!gameStarted)
@@ -222,6 +252,8 @@ public class Speedmode : MonoBehaviour
 
         ui.ShowLosePanel();
     }
+
+
 
     void OnDestroy()
     {
