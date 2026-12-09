@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class Hammer : MonoBehaviour
 {
@@ -22,7 +23,7 @@ public class Hammer : MonoBehaviour
 
     void Update()
     {
-        Vector3 mousePosition = Input.mousePosition;
+        Vector3 mousePosition = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
 
         mousePosition.z = Mathf.Abs(
             mainCamera.transform.position.z - transform.position.z
