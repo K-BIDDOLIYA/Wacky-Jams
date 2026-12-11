@@ -3,54 +3,58 @@ using UnityEngine.InputSystem;
 
 public class Hammer : MonoBehaviour
 {
-    public Animator hammerAnimator;
-    public Jam[] jams;
-
-    private Camera mainCamera;
+    public Animator animator;
+    public Jam[] moles;
 
     void Start()
     {
-        mainCamera = Camera.main;
+        foreach (Jam jam in moles)
+        {
+            if (jam != null)
+                jam.OnMoleHit += PlayAnimation;
+        }
 
         Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
-
-        foreach (Jam jam in jams)
-        {
-            jam.OnMoleHit += PlayWack;
-        }
     }
 
     void Update()
     {
-        Vector3 mousePosition = UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+        if (Mouse.current == null)
+            return;
 
-        mousePosition.z = Mathf.Abs(
-            mainCamera.transform.position.z - transform.position.z
+        Vector2 mousePosition = Mouse.current.position.ReadValue();
+
+        Camera cam = Camera.main;
+
+        if (cam == null)
+            return;
+
+        float distance = Mathf.Abs(transform.position.z - cam.transform.position.z);
+
+        Vector3 worldPosition = cam.ScreenToWorldPoint(
+            new Vector3(mousePosition.x, mousePosition.y, distance)
         );
 
-        Vector3 worldPosition = mainCamera.ScreenToWorldPoint(mousePosition);
-
-        worldPosition.z = transform.position.z;
-
-        transform.position = worldPosition;
+        transform.position = new Vector3(
+            worldPosition.x,
+            worldPosition.y,
+            transform.position.z
+        );
     }
 
-    void PlayWack()
+    void PlayAnimation()
     {
-        hammerAnimator.SetTrigger("Wack");
+        if (animator != null)
+            animator.SetTrigger("click");
     }
 
     void OnDestroy()
     {
-        foreach (Jam jam in jams)
+        foreach (Jam jam in moles)
         {
             if (jam != null)
-                jam.OnMoleHit -= PlayWack;
+                jam.OnMoleHit -= PlayAnimation;
         }
-
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
     }
 }
 
