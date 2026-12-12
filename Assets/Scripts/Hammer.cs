@@ -8,14 +8,31 @@ public class Hammer : MonoBehaviour
 
     void Start()
     {
+        if (animator == null)
+            animator = GetComponent<Animator>();
+
+        if (animator == null)
+            Debug.LogError("Hammer Animator is missing!");
+
         foreach (Jam jam in moles)
         {
             if (jam != null)
+            {
                 jam.OnMoleHit += PlayAnimation;
+                Debug.Log("Connected to Jam: " + jam.name);
+            }
         }
-
-        Cursor.visible = true;
     }
+
+
+    void PlayAnimation()
+    {
+        Debug.Log("Hammer received hit event!");
+
+        if (animator != null)
+            animator.SetTrigger("click");
+    }
+
 
     void Update()
     {
@@ -41,12 +58,7 @@ public class Hammer : MonoBehaviour
             transform.position.z
         );
     }
-
-    void PlayAnimation()
-    {
-        if (animator != null)
-            animator.SetTrigger("click");
-    }
+    
 
     void OnDestroy()
     {
