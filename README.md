@@ -22,7 +22,6 @@ And as soon as you make your third miss, the 11th jam will be very furious and h
 
 **Made With***
 
-~Love~
 Unity
 C#
 
