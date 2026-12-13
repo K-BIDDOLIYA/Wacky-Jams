@@ -15,7 +15,7 @@ And as soon as you make your third miss, the 11th jam will be very furious and h
 
 
 **Made by**
-id = Kartik, url = (https://kartik-biddoliya.itch.io/)
+Kartik("https://kartik-biddoliya.itch.io/")
 
 
 
