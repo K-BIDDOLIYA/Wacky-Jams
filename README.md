@@ -3,6 +3,7 @@
 This is a spin off of the arcade game Whack A Mole. But we are calling it Whack Jam (Jam = Mole)
 
 **Plot**
+
 You are a player, you are playing the Whack jam game, but instead of 11 jams, there are only 10.
 The jams will pop up till infinity and you will have to whack them down, cuz if you miss it once, the 11th jam will be summoned.
 If you miss another time, the 11th jam will pop, infront of your eyes but you can't whack it back in.
