@@ -16,13 +16,13 @@ And as soon as you make your third miss, the 11th jam will be very furious and h
 
 **Made by**
 
-**Kartik**
-**Blob**
-**Beanzip**
+1. **Kartik**
+2. **Blob**
+3. **Beanzip**
 
 **Made With***
 
-Unity
-C#
+1. **Unity**
+2. **C#**
 
 
