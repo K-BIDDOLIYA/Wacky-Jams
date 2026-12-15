@@ -1,64 +1,121 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class Hammer : MonoBehaviour
 {
     public Animator animator;
     public Jam[] moles;
+    public Camera gameCamera;
+
+    private SpriteRenderer spriteRenderer;
+    private Jam clickedJam;
 
     void Start()
     {
         if (animator == null)
             animator = GetComponent<Animator>();
 
-        if (animator == null)
-            Debug.LogError("Hammer Animator is missing!");
+        if (gameCamera == null)
+            gameCamera = Camera.main;
+
+        spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (spriteRenderer != null)
+            spriteRenderer.enabled = false;
 
         foreach (Jam jam in moles)
         {
             if (jam != null)
-            {
                 jam.OnMoleHit += PlayAnimation;
-                Debug.Log("Connected to Jam: " + jam.name);
-            }
         }
+
+        Cursor.visible = true;
     }
-
-
-    void PlayAnimation()
-    {
-        Debug.Log("Hammer received hit event!");
-
-        if (animator != null)
-            animator.SetTrigger("click");
-    }
-
 
     void Update()
     {
-        if (Mouse.current == null)
-            return;
+        // MOBILE TOUCH
+        if (Touchscreen.current != null)
+        {
+            var touch = Touchscreen.current.primaryTouch;
 
-        Vector2 mousePosition = Mouse.current.position.ReadValue();
+            if (touch.press.wasPressedThisFrame)
+            {
+                int touchID = touch.touchId.ReadValue();
 
-        Camera cam = Camera.main;
+                if (EventSystem.current != null &&
+                    EventSystem.current.IsPointerOverGameObject(touchID))
+                    return;
 
-        if (cam == null)
-            return;
+                HandleTap(touch.position.ReadValue());
+                return;
+            }
+        }
 
-        float distance = Mathf.Abs(transform.position.z - cam.transform.position.z);
+        // DESKTOP MOUSE
+        if (Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject())
+                return;
 
-        Vector3 worldPosition = cam.ScreenToWorldPoint(
-            new Vector3(mousePosition.x, mousePosition.y, distance)
-        );
-
-        transform.position = new Vector3(
-            worldPosition.x,
-            worldPosition.y,
-            transform.position.z
-        );
+            HandleTap(Mouse.current.position.ReadValue());
+        }
     }
-    
+
+    void HandleTap(Vector2 screenPosition)
+    {
+        if (gameCamera == null)
+            return;
+
+        float distance = Mathf.Abs(
+            gameCamera.transform.position.z - transform.position.z
+        );
+
+        Vector3 worldPosition = gameCamera.ScreenToWorldPoint(
+            new Vector3(screenPosition.x, screenPosition.y, distance)
+        );
+
+        Collider2D hit = Physics2D.OverlapPoint(
+            new Vector2(worldPosition.x, worldPosition.y)
+        );
+
+        if (hit == null)
+            return;
+
+        Jam jam = hit.GetComponentInParent<Jam>();
+
+        if (jam == null)
+            return;
+
+        clickedJam = jam;
+
+        if (jam.TryHit())
+        {
+            transform.position = new Vector3(
+                jam.transform.position.x,
+                jam.transform.position.y,
+                transform.position.z
+            );
+        }
+    }
+
+    void PlayAnimation()
+    {
+        if (clickedJam == null)
+            return;
+
+        if (spriteRenderer != null)
+            spriteRenderer.enabled = true;
+
+        if (animator != null)
+        {
+            animator.ResetTrigger("click");
+            animator.SetTrigger("click");
+        }
+    }
 
     void OnDestroy()
     {

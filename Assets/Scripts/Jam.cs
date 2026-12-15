@@ -96,16 +96,18 @@ public class Jam : MonoBehaviour
         moving = true;
     }
 
-    void OnMouseDown()
+    public bool TryHit()
     {
         if (!canBeHit)
-            return;
+            return false;
 
         canBeHit = false;
 
         OnMoleHit?.Invoke();
 
         PopDown();
+
+        return true;
     }
 }
 

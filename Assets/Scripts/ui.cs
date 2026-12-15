@@ -1,18 +1,16 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
+using System.Collections;
 
 public class UI : MonoBehaviour
 {
-    [Header("Statistics")]
     public TMP_Text scoreText;
     public TMP_Text missedText;
     public TMP_Text finalScoreText;
 
-    [Header("Panels")]
     public GameObject losePanel;
 
-    [Header("Scene Names")]
     public string homeScene = "Home";
     public string speedmodeScene = "Speedmode";
     public string gamblemodeScene = "Gamblemode";
@@ -40,6 +38,8 @@ public class UI : MonoBehaviour
 
     public void RegisterHit(int points)
     {
+        Audio.Instance?.PlayHit();
+
         HitCount++;
         Score += points;
 
@@ -72,29 +72,42 @@ public class UI : MonoBehaviour
         if (losePanel != null)
             losePanel.SetActive(true);
     }
+
     public void LoadHome()
     {
+        Audio.Instance?.PlayButton();
         SceneManager.LoadScene(homeScene);
     }
 
     public void LoadSpeedmode()
     {
+        Audio.Instance?.PlayButton();
         SceneManager.LoadScene(speedmodeScene);
     }
 
     public void LoadGamblemode()
     {
+        Audio.Instance?.PlayButton();
         SceneManager.LoadScene(gamblemodeScene);
     }
 
     public void RestartSpeedmode()
     {
+        Audio.Instance?.PlayButton();
         SceneManager.LoadScene(speedmodeScene);
     }
 
     public void QuitGame()
     {
+        Audio.Instance?.PlayButton();
+        StartCoroutine(QuitAfterSound());
+    }
+
+    IEnumerator QuitAfterSound()
+    {
+        yield return new WaitForSeconds(0.2f);
         Application.Quit();
     }
 }
+
 

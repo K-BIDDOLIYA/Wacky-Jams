@@ -12,8 +12,7 @@ public class Speedmode : MonoBehaviour
     [Header("UI")]
     public UI ui;
     public TMPro.TMP_Text countdownText;
-    public ScaryJam scaryJam;
-    
+
     public float minSpawnDelay = 0.9f;
     public float maxSpawnDelay = 1.5f;
     public float moleStayTime = 1.4f;
@@ -36,9 +35,9 @@ public class Speedmode : MonoBehaviour
     private float startingStayTime;
     private float startingSpeed;
 
+    public ScaryJam scaryJam;
+
     
-
-
 
     void Start()///////////////////////////
     {
@@ -146,7 +145,7 @@ public class Speedmode : MonoBehaviour
 
 
 
-    IEnumerator HandleJam(Jam jam)//////////////////////////////////////////////
+    IEnumerator HandleJam(Jam jam)
     {
         bool wasHit = false;
 
@@ -181,19 +180,24 @@ public class Speedmode : MonoBehaviour
 
             jam.PopDown();
 
-            // First 
+            //------
             if (ui.MissedCount == 1)
             {
+                Audio.Instance?.FirstMistake();
                 scaryJam.Appear();
             }
-            // Second 
-            if (ui.MissedCount == 2)
+
+            //-----
+            else if (ui.MissedCount == 2)
             {
+                Audio.Instance?.SecondMistake();
                 scaryJam.PopOut();
             }
-            // Third 
-            if (gameOver)
+
+            // -----
+            else if (gameOver)
             {
+                Audio.Instance?.GameOver();
                 EndGame();
             }
         }
@@ -233,6 +237,8 @@ public class Speedmode : MonoBehaviour
             if (jam != null)
                 jam.moveSpeed = moleSpeed;
         }
+
+        Audio.Instance?.PlayHit();
     }
 
 
